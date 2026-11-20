@@ -265,7 +265,7 @@ public final class SwingView implements BoardView {
                 ? " — empty"
                 : " — " + piece.color()
                 + " " + piece.type());
-
+//handmade change
         if (position.equals(selected)) {
             Set<Position> legalSquares = new java.util.HashSet<>();
             for (Move move : game.legalMoves()) {
