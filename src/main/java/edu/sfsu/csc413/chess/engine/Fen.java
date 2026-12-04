@@ -17,6 +17,8 @@ public final class Fen {
             default -> throw new IllegalArgumentException("Invalid color");
         };
 
-        return new Game(BoardFactory.fromFen(fen), color);
+        Game game = new Game(BoardFactory.fromFen(fen), color);
+        game.setCastlingRights(fields[2]);
+        return game;
     }
 }

@@ -5,6 +5,7 @@ import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
 import edu.sfsu.csc413.chess.model.Piece;
+import edu.sfsu.csc413.chess.model.PieceType;
 import edu.sfsu.csc413.chess.model.Position;
 
 import java.util.ArrayList;
@@ -24,9 +25,17 @@ public final class MoveGenerator {
      * king in check. The board is restored after each move.
      */
     public static List<Move> legalMoves(Board board, Color color) {
-        List<Move> legal = new ArrayList<>();
+        return legalMoves(board, color, "");
+    }
 
-        for (Move move : pseudoLegalMoves(board, color)) {
+    public static List<Move> legalMoves(
+            Board board, Color color, String castlingRights) {
+        List<Move> legal = new ArrayList<>();
+        List<Move> candidates = pseudoLegalMoves(board, color);
+
+        addCastlingMoves(board, color, castlingRights, candidates);
+
+        for (Move move : candidates) {
             board.apply(move);
 
             boolean inCheck;
@@ -126,4 +135,71 @@ public final class MoveGenerator {
 
         return moves;
     }
+
+    private static void addCastlingMoves(
+            Board board, Color color, String rights,
+            List<Move> moves) {
+
+        int rank = color == Color.WHITE ? 0 : 7;
+        Position from = new Position(4, rank);
+        Piece king = board.pieceAt(from);
+
+        if (king == null || king.type() != PieceType.KING
+                || king.color() != color
+                || isInCheck(board, color)) {
+            return;
+        }
+
+        for (boolean kingSide : new boolean[]{true, false}) {
+            String right = color == Color.WHITE
+                    ? (kingSide ? "K" : "Q")
+                    : (kingSide ? "k" : "q");
+
+            if (!rights.contains(right)) {
+                continue;
+            }
+
+            int rookFile = kingSide ? 7 : 0;
+            Piece rook = board.pieceAt(new Position(rookFile, rank));
+
+            if (rook == null || rook.type() != PieceType.ROOK
+                    || rook.color() != color) {
+                continue;
+            }
+
+            boolean clear = true;
+
+            for (int file = Math.min(4, rookFile) + 1;
+                    file < Math.max(4, rookFile); file++) {
+                if (!board.isEmpty(new Position(file, rank))) {
+                    clear = false;
+                    break;
+                }
+            }
+
+            if (!clear) {
+                continue;
+            }
+
+            Position middle = new Position(kingSide ? 5 : 3, rank);
+            Position to = new Position(kingSide ? 6 : 2, rank);
+
+            board.place(from, null);
+            board.place(middle, king);
+
+            boolean unsafe;
+
+            try {
+                unsafe = isAttacked(board, middle, color.opposite());
+            } finally {
+                board.place(middle, null);
+                board.place(from, king);
+            }
+
+            if (!unsafe) {
+                moves.add(new Move(from, to, king, null, null));
+            }
+        }
+    }
+
 }

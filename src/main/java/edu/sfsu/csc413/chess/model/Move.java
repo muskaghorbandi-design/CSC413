@@ -42,6 +42,24 @@ public record Move(Position from, Position to, Piece moved,
     /**
      * Checks whether this move captures a piece.
      */
+    public boolean isCastling() {
+        return moved.type() == PieceType.KING
+                && from.rank() == to.rank()
+                && Math.abs(to.file() - from.file()) == 2;
+    }
+
+    public Position castleRookFrom() {
+        return new Position(
+                to.file() > from.file() ? 7 : 0,
+                from.rank());
+    }
+
+    public Position castleRookTo() {
+        return new Position(
+                to.file() > from.file() ? 5 : 3,
+                from.rank());
+    }
+
     public boolean isCapture() {
         return captured != null;
     }

@@ -5,6 +5,8 @@ import edu.sfsu.csc413.chess.factory.BoardFactory;
 import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
+import edu.sfsu.csc413.chess.model.PieceType;
+import edu.sfsu.csc413.chess.model.Position;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,11 +24,23 @@ public class Game {
 
     private Color sideToMove;
 
+    private String castlingRights = "";
+    private final List<String> castlingHistory = new ArrayList<>();
+
+    public String castlingRights() {
+        return castlingRights;
+    }
+
+    void setCastlingRights(String rights) {
+        this.castlingRights = rights.equals("-") ? "" : rights;
+    }
+
     /**
      * Starts a game from the standard opening position.
      */
     public Game() {
         this(BoardFactory.standard(), Color.WHITE);
+        this.castlingRights = "KQkq";
     }
 
     /**
@@ -62,7 +76,7 @@ public class Game {
      * Returns all legal moves for the side to move.
      */
     public List<Move> legalMoves() {
-        return MoveGenerator.legalMoves(board, sideToMove);
+        return MoveGenerator.legalMoves(board, sideToMove, castlingRights);
     }
 
     /**
@@ -91,6 +105,8 @@ public class Game {
             );
         }
 
+        castlingHistory.add(castlingRights);
+        updateCastlingRights(move);
         board.apply(move);
 
         history.add(move);
@@ -110,10 +126,53 @@ public class Game {
         Move move = history.remove(history.size() - 1);
 
         board.undo(move);
+        castlingRights = castlingHistory.remove(
+                castlingHistory.size() - 1);
 
         sideToMove = sideToMove.opposite();
 
         return Optional.of(move);
+    }
+
+    private void updateCastlingRights(Move move) {
+        Color color = move.moved().color();
+
+        if (move.moved().type() == PieceType.KING) {
+            if (color == Color.WHITE) {
+                removeRight("K");
+                removeRight("Q");
+            } else {
+                removeRight("k");
+                removeRight("q");
+            }
+        }
+
+        if (move.moved().type() == PieceType.ROOK) {
+            removeRookRight(move.from(), color);
+        }
+
+        if (move.captured() != null
+                && move.captured().type() == PieceType.ROOK) {
+            removeRookRight(move.to(), move.captured().color());
+        }
+    }
+
+    private void removeRookRight(Position square, Color color) {
+        int rank = color == Color.WHITE ? 0 : 7;
+
+        if (square.rank() != rank) {
+            return;
+        }
+
+        if (square.file() == 0) {
+            removeRight(color == Color.WHITE ? "Q" : "q");
+        } else if (square.file() == 7) {
+            removeRight(color == Color.WHITE ? "K" : "k");
+        }
+    }
+
+    private void removeRight(String right) {
+        castlingRights = castlingRights.replace(right, "");
     }
 
     // M6: Game status
@@ -125,7 +184,17 @@ public class Game {
      * is in progress, check, checkmate, or stalemate.
      */
     public GameStatus status() {
-        return MoveGenerator.status(board, sideToMove);
+        boolean inCheck = MoveGenerator.isInCheck(board, sideToMove);
+
+        if (!legalMoves().isEmpty()) {
+            return inCheck
+                    ? GameStatus.CHECK
+                    : GameStatus.IN_PROGRESS;
+        }
+
+        return inCheck
+                ? GameStatus.CHECKMATE
+                : GameStatus.STALEMATE;
     }
 
     /**

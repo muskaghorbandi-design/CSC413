@@ -63,6 +63,12 @@ public class Board {
      * Game is responsible for deciding whether the move is legal.
      */
     public void apply(Move move) {
+        if (move.isCastling()) {
+            Piece rook = pieceAt(move.castleRookFrom());
+            place(move.castleRookFrom(), null);
+            place(move.castleRookTo(), rook);
+        }
+
         // Remove the piece from its original position.
         place(move.from(), null);
 
@@ -89,6 +95,12 @@ public class Board {
      * Undoes a previously applied move.
      */
     public void undo(Move move) {
+        if (move.isCastling()) {
+            Piece rook = pieceAt(move.castleRookTo());
+            place(move.castleRookTo(), null);
+            place(move.castleRookFrom(), rook);
+        }
+
         // Put the original moving piece back.
         place(move.from(), move.moved());
 
