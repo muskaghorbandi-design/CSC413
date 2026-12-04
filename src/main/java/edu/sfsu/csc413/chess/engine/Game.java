@@ -25,6 +25,17 @@ public class Game {
     private Color sideToMove;
 
     private String castlingRights = "";
+    private Position enPassantTarget;
+    private final List<Position> enPassantHistory = new ArrayList<>();
+
+    public Position enPassantTarget() {
+        return enPassantTarget;
+    }
+
+    void setEnPassantTarget(Position target) {
+        this.enPassantTarget = target;
+    }
+
     private final List<String> castlingHistory = new ArrayList<>();
 
     public String castlingRights() {
@@ -76,7 +87,8 @@ public class Game {
      * Returns all legal moves for the side to move.
      */
     public List<Move> legalMoves() {
-        return MoveGenerator.legalMoves(board, sideToMove, castlingRights);
+        return MoveGenerator.legalMoves(
+                board, sideToMove, castlingRights, enPassantTarget);
     }
 
     /**
@@ -106,6 +118,18 @@ public class Game {
         }
 
         castlingHistory.add(castlingRights);
+        enPassantHistory.add(enPassantTarget);
+
+        enPassantTarget = null;
+
+        if (move.moved().type() == PieceType.PAWN
+                && Math.abs(move.to().rank()
+                - move.from().rank()) == 2) {
+            enPassantTarget = new Position(
+                    move.from().file(),
+                    (move.from().rank() + move.to().rank()) / 2);
+        }
+
         updateCastlingRights(move);
         board.apply(move);
 
@@ -126,6 +150,9 @@ public class Game {
         Move move = history.remove(history.size() - 1);
 
         board.undo(move);
+        enPassantTarget = enPassantHistory.remove(
+                enPassantHistory.size() - 1);
+
         castlingRights = castlingHistory.remove(
                 castlingHistory.size() - 1);
 

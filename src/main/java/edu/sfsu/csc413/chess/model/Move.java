@@ -11,9 +11,33 @@ package edu.sfsu.csc413.chess.model;
  * @param moved      the piece that moved
  * @param captured   the captured piece, or null if nothing was captured
  * @param promotesTo the promotion type, or null if this is not a promotion
+ * @param enPassant whether this move is an en passant capture
  */
 public record Move(Position from, Position to, Piece moved,
-                   Piece captured, PieceType promotesTo) {
+                   Piece captured, PieceType promotesTo,
+                   boolean enPassant) {
+
+    public Move(Position from, Position to, Piece moved,
+                Piece captured, PieceType promotesTo) {
+        this(from, to, moved, captured, promotesTo, false);
+    }
+
+    public static Move enPassant(Position from, Position to,
+                                 Piece moved, Piece captured) {
+        return new Move(from, to, moved, captured, null, true);
+    }
+
+    public boolean isEnPassant() {
+        return enPassant;
+    }
+
+    public Position captureSquare() {
+        if (isEnPassant()) {
+            return new Position(to.file(), from.rank());
+        }
+        return to;
+    }
+
 
     /**
      * Creates a normal move to an empty square.
@@ -40,7 +64,7 @@ public record Move(Position from, Position to, Piece moved,
     }
 
     /**
-     * Checks whether this move captures a piece.
+     * Checks whether this move is castling.
      */
     public boolean isCastling() {
         return moved.type() == PieceType.KING

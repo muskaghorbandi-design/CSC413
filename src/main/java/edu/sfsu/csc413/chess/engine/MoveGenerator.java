@@ -30,10 +30,17 @@ public final class MoveGenerator {
 
     public static List<Move> legalMoves(
             Board board, Color color, String castlingRights) {
+        return legalMoves(board, color, castlingRights, null);
+    }
+
+    public static List<Move> legalMoves(
+            Board board, Color color, String castlingRights,
+            Position enPassantTarget) {
         List<Move> legal = new ArrayList<>();
         List<Move> candidates = pseudoLegalMoves(board, color);
 
         addCastlingMoves(board, color, castlingRights, candidates);
+        addEnPassantMoves(board, color, enPassantTarget, candidates);
 
         for (Move move : candidates) {
             board.apply(move);
@@ -198,6 +205,54 @@ public final class MoveGenerator {
 
             if (!unsafe) {
                 moves.add(new Move(from, to, king, null, null));
+            }
+        }
+    }
+
+
+    private static void addEnPassantMoves(
+            Board board, Color color, Position target,
+            List<Move> moves) {
+
+        if (target == null || !board.isEmpty(target)) {
+            return;
+        }
+
+        int direction = color == Color.WHITE ? 1 : -1;
+        int requiredRank = color == Color.WHITE ? 5 : 2;
+
+        if (target.rank() != requiredRank) {
+            return;
+        }
+
+        int pawnRank = target.rank() - direction;
+
+        Position capturedSquare =
+                new Position(target.file(), pawnRank);
+
+        Piece captured = board.pieceAt(capturedSquare);
+
+        if (captured == null
+                || captured.type() != PieceType.PAWN
+                || captured.color() != color.opposite()) {
+            return;
+        }
+
+        for (int offset : new int[]{-1, 1}) {
+            int file = target.file() + offset;
+
+            if (file < 0 || file > 7) {
+                continue;
+            }
+
+            Position from = new Position(file, pawnRank);
+            Piece pawn = board.pieceAt(from);
+
+            if (pawn != null
+                    && pawn.type() == PieceType.PAWN
+                    && pawn.color() == color) {
+                moves.add(Move.enPassant(
+                        from, target, pawn, captured));
             }
         }
     }

@@ -63,6 +63,10 @@ public class Board {
      * Game is responsible for deciding whether the move is legal.
      */
     public void apply(Move move) {
+        if (move.isEnPassant()) {
+            place(move.captureSquare(), null);
+        }
+
         if (move.isCastling()) {
             Piece rook = pieceAt(move.castleRookFrom());
             place(move.castleRookFrom(), null);
@@ -106,7 +110,12 @@ public class Board {
 
         // Restore the captured piece.
         // This is null when nothing was captured.
-        place(move.to(), move.captured());
+        if (move.isEnPassant()) {
+            place(move.to(), null);
+            place(move.captureSquare(), move.captured());
+        } else {
+            place(move.to(), move.captured());
+        }
     }
 
     @Override

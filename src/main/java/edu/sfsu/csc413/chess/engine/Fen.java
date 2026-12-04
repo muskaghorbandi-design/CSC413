@@ -2,6 +2,7 @@ package edu.sfsu.csc413.chess.engine;
 
 import edu.sfsu.csc413.chess.factory.BoardFactory;
 import edu.sfsu.csc413.chess.model.Color;
+import edu.sfsu.csc413.chess.model.Position;
 
 public final class Fen {
 
@@ -19,6 +20,10 @@ public final class Fen {
 
         Game game = new Game(BoardFactory.fromFen(fen), color);
         game.setCastlingRights(fields[2]);
+        game.setEnPassantTarget(
+                fields[3].equals("-")
+                        ? null
+                        : Position.parse(fields[3]));
         return game;
     }
 }
