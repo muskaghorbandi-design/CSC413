@@ -1,0 +1,52 @@
+# M8 Design Decisions
+
+## 1. Castling Rights
+
+**Context:** 
+Before M8 my chess engine was missing King and rook movement history
+
+**Options:**
+The two options I considered were string and EnumSet.
+
+**Decision:**
+I used string KQkq in Game.java because it was simple to store,
+ remove and restore castling rights.
+
+**How we'd know it's wrong:**
+The test that would detect this problem is Kiwipete Perft test or
+ castlingUndoRestoresState() fails.
+
+## 2. En Passant
+
+**Context:**
+Before implementing en passant my engine could not track when a
+ pawn moves two squares.
+
+**Options:**
+The two possible approaches were store the target square or examine
+ the previous move.
+
+**Decision:**
+I stored enPassant Target in Game.java because it's easy to track when en 
+passant is available and restore it during undo.
+
+**How we'd know it's wrong:**
+I would know something was wrong if position 3 Perft test or
+ enPassantUndoRestoresState() fails.
+
+## 3. Move Representation and Undo
+
+**Context:**
+The original move record could not handle castling and en passant.
+
+**Options:**
+I could either create separate move classes or extend the existing move record
+
+**Decision:**
+I extended Move.java and updated Board.java and Game.java.Because I wanted to
+keep the existing move structure while supporting special moves.
+
+**How we'd know it's wrong:**
+The implementation would be incorrect if the board, castling rights, or
+ en passnt target are not restored correctly after undo.
+Test: perftRestoresGameState().
