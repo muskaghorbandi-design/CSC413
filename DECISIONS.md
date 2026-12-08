@@ -50,3 +50,31 @@ keep the existing move structure while supporting special moves.
 The implementation would be incorrect if the board, castling rights, or
  en passnt target are not restored correctly after undo.
 Test: perftRestoresGameState().
+
+## M9 Design Decision: Computer Opponent
+
+**Author:**
+Muska Ghorbandi
+
+**Context:**
+For M9, we needed to create a computer opponent that can play against a human.
+The Computer must select legal chess moves.
+
+**Options:**
+I considered two options. The first option was to create a new move generator.
+The second option was to reuse the existing game.legalMoves() method.
+
+**Decision:**
+I decided to use the existing legal move generator because the existing
+generator already provides legal moves.There is no need to create the 
+same code again. Using this method reduces the possibility of bugs, and it 
+keeps the M8 implementation unchanged.
+I used RandomOpponent.java to randomly select one move from the  list of legal
+ moves.
+When there are no legal moves, the computer returns Optional.empty() to
+prevent errors during checkmate or stalemate.
+
+**How We'd know it's wrong:**
+We would know our implementation is wrong if the computer chooses an illegal 
+move, or the computer crashes during checkmate or stalemate, or if any of the 
+existing M8 tests fail.
