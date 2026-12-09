@@ -1,8 +1,10 @@
 
 package edu.sfsu.csc413.chess.view;
 
+import edu.sfsu.csc413.chess.engine.ComputerOpponent;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
+import edu.sfsu.csc413.chess.engine.RandomOpponent;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
 import edu.sfsu.csc413.chess.model.PieceType;
@@ -10,7 +12,6 @@ import edu.sfsu.csc413.chess.model.PieceType;
 import javax.swing.Timer;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Connects player actions to the chess game.
@@ -20,8 +21,10 @@ public class GameController {
 
     private final Game game;
     private final BoardView view;
+    private final ComputerOpponent opponent = new RandomOpponent();
     private boolean stopped;
     private boolean computerThinking;
+    private Timer computerTimer;
 
     public GameController(Game game, BoardView view) {
         this.game = game;
@@ -66,6 +69,14 @@ public class GameController {
                 && game.sideToMove() == Color.BLACK;
     }
 
+    private void cancelComputerMove() {
+        if (computerTimer != null) {
+            computerTimer.stop();
+            computerTimer = null;
+        }
+        computerThinking = false;
+    }
+
     private void scheduleComputerMove() {
         if (stopped || game.isGameOver() || !computerTurn()
                 || computerThinking) {
@@ -82,8 +93,9 @@ public class GameController {
         computerThinking = true;
         view.showMessage("Computer is thinking...");
 
-        Timer timer = new Timer(300, event -> {
+        computerTimer = new Timer(300, event -> {
             computerThinking = false;
+            computerTimer = null;
 
             if (stopped || game.isGameOver() || !computerTurn()) {
                 return;
@@ -93,23 +105,20 @@ public class GameController {
                 return;
             }
 
-            List<Move> legalMoves = game.legalMoves();
+            Optional<Move> computerMove = opponent.chooseMove(game);
 
-            if (!legalMoves.isEmpty()) {
-                int index = ThreadLocalRandom.current()
-                        .nextInt(legalMoves.size());
+            if (computerMove.isPresent()) {
+                Move move = computerMove.get();
+                game.play(move);
 
-                Move computerMove = legalMoves.get(index);
-                game.play(computerMove);
-
-                view.showMessage("Computer played " + computerMove);
+                view.showMessage("Computer played " + move);
                 view.render(game);
                 finishGameIfOver();
             }
         });
 
-        timer.setRepeats(false);
-        timer.start();
+        computerTimer.setRepeats(false);
+        computerTimer.start();
     }
 
     private void finishGameIfOver() {
@@ -178,8 +187,18 @@ public class GameController {
             }
 
             case PlayerAction.Undo ignored -> {
+                // Stop any computer move that has not happened yet.
+                boolean wasThinking = computerThinking;
+                cancelComputerMove();
+
                 if (game.undoLastMove().isEmpty()) {
                     view.showMessage("Nothing to undo.");
+                } else if (computerMode()
+                        && !wasThinking
+                        && game.sideToMove() == Color.BLACK) {
+                    // The computer's move was undone.
+                    // Also undo the previous human move.
+                    game.undoLastMove();
                 }
             }
 
@@ -197,6 +216,7 @@ public class GameController {
             }
 
             case PlayerAction.Quit ignored -> {
+                cancelComputerMove();
                 stopped = true;
                 view.showMessage("Goodbye.");
                 view.close();
