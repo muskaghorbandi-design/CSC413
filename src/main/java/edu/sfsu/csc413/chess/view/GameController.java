@@ -3,11 +3,14 @@ package edu.sfsu.csc413.chess.view;
 
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
+import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
 import edu.sfsu.csc413.chess.model.PieceType;
 
+import javax.swing.Timer;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Connects player actions to the chess game.
@@ -18,6 +21,7 @@ public class GameController {
     private final Game game;
     private final BoardView view;
     private boolean stopped;
+    private boolean computerThinking;
 
     public GameController(Game game, BoardView view) {
         this.game = game;
@@ -52,12 +56,99 @@ public class GameController {
         }
     }
 
+    private boolean computerMode() {
+        return view instanceof SwingView swingView
+                && swingView.isComputerMode();
+    }
+
+    private boolean computerTurn() {
+        return computerMode()
+                && game.sideToMove() == Color.BLACK;
+    }
+
+    private void scheduleComputerMove() {
+        if (stopped || game.isGameOver() || !computerTurn()
+                || computerThinking) {
+            return;
+        }
+
+        SwingView swingView = (SwingView) view;
+
+        if (!"Easy".equals(swingView.getDifficulty())) {
+            view.showMessage("This difficulty is not connected yet.");
+            return;
+        }
+
+        computerThinking = true;
+        view.showMessage("Computer is thinking...");
+
+        Timer timer = new Timer(300, event -> {
+            computerThinking = false;
+
+            if (stopped || game.isGameOver() || !computerTurn()) {
+                return;
+            }
+
+            if (!"Easy".equals(swingView.getDifficulty())) {
+                return;
+            }
+
+            List<Move> legalMoves = game.legalMoves();
+
+            if (!legalMoves.isEmpty()) {
+                int index = ThreadLocalRandom.current()
+                        .nextInt(legalMoves.size());
+
+                Move computerMove = legalMoves.get(index);
+                game.play(computerMove);
+
+                view.showMessage("Computer played " + computerMove);
+                view.render(game);
+                finishGameIfOver();
+            }
+        });
+
+        timer.setRepeats(false);
+        timer.start();
+    }
+
+    private void finishGameIfOver() {
+        if (!game.isGameOver()) {
+            return;
+        }
+
+        GameStatus status = game.status();
+
+        if (status == GameStatus.CHECKMATE) {
+            view.showMessage(
+                    "Checkmate. "
+                            + game.sideToMove().opposite()
+                            + " wins."
+            );
+        } else if (status == GameStatus.STALEMATE) {
+            view.showMessage(
+                    "Stalemate. The game is a draw."
+            );
+        }
+
+        stopped = true;
+        view.close();
+    }
+
     /**
      * Handles one action and updates the view.
      */
     public void handle(PlayerAction action) {
 
         if (stopped || game.isGameOver()) {
+            return;
+        }
+
+        if (computerThinking && action instanceof PlayerAction.Move) {
+            return;
+        }
+
+        if (computerTurn() && action instanceof PlayerAction.Move) {
             return;
         }
 
@@ -114,24 +205,10 @@ public class GameController {
         }
 
         view.render(game);
+        finishGameIfOver();
 
-        if (game.isGameOver()) {
-            GameStatus status = game.status();
-
-            if (status == GameStatus.CHECKMATE) {
-                view.showMessage(
-                        "Checkmate. "
-                                + game.sideToMove().opposite()
-                                + " wins."
-                );
-            } else if (status == GameStatus.STALEMATE) {
-                view.showMessage(
-                        "Stalemate. The game is a draw."
-                );
-            }
-
-            stopped = true;
-            view.close();
+        if (!stopped && action instanceof PlayerAction.Move) {
+            scheduleComputerMove();
         }
     }
 }
