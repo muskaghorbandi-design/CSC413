@@ -1,44 +1,40 @@
-\# M9 Submission
+&#x20;Individual Contribution — Khushi Yadav
 
 
 
-\## Individual Contribution  Khushi Yadav
+&#x20;5. Tools
 
 
 
-\### What I Implemented
+I used ChatGPT (GPT-6) to help me connect the computer opponent to the Swing GUI, fix Undo, and understand some Git commands. I also used it to troubleshoot issues and check my code.
 
 
 
-For M9, I mainly worked on the Swing GUI and connecting it to the computer opponent. I added an option for players to choose between Human vs Human and Human vs Computer. I also added three difficulty options: Easy, Medium, and Hard.
+6\. What It Broke
 
 
 
-For Easy mode, I connected the RandomOpponent to GameController.java so that the computer makes a move after the player. I also added move validation to make sure the computer only plays legal moves and worked on the Undo button so players can take back their moves when playing against the computer.
+Originally, the game expected both players to be human. Adding a computer opponent meant I had to change how turns worked. I updated GameController.java to handle computer moves and Undo, and SwingView.java to add the game modes and difficulty options.
 
 
 
-\### Design Decisions
+Files and lines: GameController.java (lines \_\_\_), SwingView.java (lines \_\_\_).
 
 
 
-I decided to handle the computer moves in GameController.java instead of putting everything in SwingView\\.java. I thought this made more sense because SwingView is mainly for showing the game, while GameController handles what happens when someone makes a move. I also wanted to keep most of our existing code the same instead of changing things that were already working.
+7\. Requests
 
 
 
-\### Testing
+I asked ChatGPT for help connecting the computer opponent to the GUI, fixing Undo, and pushing my changes to GitHub. It gave me code suggestions and step-by-step instructions that I reviewed and tested.
 
 
 
-I ran the Maven tests, and all 97 tests passed in that run. I also opened the Swing GUI and tested Easy mode by making a move and checking if the computer responded. I checked the Undo button as well to make sure it worked with the computer opponent.
+To complete: Add your actual ChatGPT requests word for word, along with what came back.
 
+8\. Review
 
+Computer moves: In GameController.java (lines \_\_\_), I added logic to let the computer make a move after the player. I tested it in Easy mode and kept the logic in the controller because that's where moves are handled.
 
-\### Remaining Work
-
-
-
-The Easy difficulty is working, but Medium and Hard still need to be connected. The options are already in the GUI, so once my teammates' implementations are available, I can connect them through GameController and test whether everything works together.
-
-
+Undo: In GameController.java (lines \_\_\_), I updated Undo to cancel a pending computer move or take back both moves when needed. I tested it in the GUI and kept it in the controller to avoid putting game logic in SwingView.
 
