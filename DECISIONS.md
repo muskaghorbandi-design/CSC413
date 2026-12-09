@@ -1,52 +1,40 @@
-# M8 Design Decisions
+&#x20;M9 Design Decisions
 
-## 1. Castling Rights
 
-**Context:** 
-Before M8 my chess engine was missing King and rook movement history
 
-**Options:**
-The two options I considered were string and EnumSet.
+1\. GUI and Computer Opponent Integration
 
-**Decision:**
-I used string KQkq in Game.java because it was simple to store,
- remove and restore castling rights.
+Context:
 
-**How we'd know it's wrong:**
-The test that would detect this problem is Kiwipete Perft test or
- castlingUndoRestoresState() fails.
+For M9, I needed to connect a computer opponent to our existing
 
-## 2. En Passant
+Swing chess GUI.
 
-**Context:**
-Before implementing en passant my engine could not track when a
- pawn moves two squares.
 
-**Options:**
-The two possible approaches were store the target square or examine
- the previous move.
 
-**Decision:**
-I stored enPassant Target in Game.java because it's easy to track when en 
-passant is available and restore it during undo.
+Options:
 
-**How we'd know it's wrong:**
-I would know something was wrong if position 3 Perft test or
- enPassantUndoRestoresState() fails.
+I considered adding the computer logic directly into SwingView.java
 
-## 3. Move Representation and Undo
+or handling it through GameController.java.
 
-**Context:**
-The original move record could not handle castling and en passant.
 
-**Options:**
-I could either create separate move classes or extend the existing move record
 
-**Decision:**
-I extended Move.java and updated Board.java and Game.java.Because I wanted to
-keep the existing move structure while supporting special moves.
+Decision:
 
-**How we'd know it's wrong:**
-The implementation would be incorrect if the board, castling rights, or
- en passnt target are not restored correctly after undo.
-Test: perftRestoresGameState().
+I chose GameController.java because I wanted to keep the GUI focused
+
+on displaying the game and the controller focused on handling moves.
+
+This also helped me reuse our existing code without changing too much.
+
+
+
+How we'd know it's wrong:
+
+I would know the design has a problem if the computer does not respond
+
+after the player's move, makes an illegal move, or if Undo does not
+
+work correctly.
+
