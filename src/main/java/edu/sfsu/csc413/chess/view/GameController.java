@@ -1,6 +1,7 @@
 
 package edu.sfsu.csc413.chess.view;
 
+import edu.sfsu.csc413.chess.engine.ComputerMoveValidator;
 import edu.sfsu.csc413.chess.engine.ComputerOpponent;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
@@ -22,6 +23,7 @@ public class GameController {
     private final Game game;
     private final BoardView view;
     private final ComputerOpponent opponent = new RandomOpponent();
+    private final ComputerMoveValidator validator = new ComputerMoveValidator();
     private boolean stopped;
     private boolean computerThinking;
     private Timer computerTimer;
@@ -31,27 +33,19 @@ public class GameController {
         this.view = view;
     }
 
-    /**
-     * Returns the game used by this controller.
-     */
+    /** Returns the game used by this controller. */
     public Game game() {
         return game;
     }
 
-    /**
-     * Welcomes the player, draws the board,
-     * and starts the selected view.
-     */
+    /** Welcomes the player, draws the board, and starts the selected view. */
     public void start() {
         view.showMessage("Welcome to Chess!");
         view.render(game);
         view.start(this);
     }
 
-    /**
-     * Handles actions until the game ends
-     * or the player chooses to stop.
-     */
+    /** Handles actions until the game ends or the player chooses to stop. */
     public void runLoop() {
         while (!stopped && !game.isGameOver()) {
             PlayerAction action = view.nextAction(game);
@@ -107,7 +101,8 @@ public class GameController {
 
             Optional<Move> computerMove = opponent.chooseMove(game);
 
-            if (computerMove.isPresent()) {
+            if (computerMove.isPresent()
+                    && validator.isValid(game, computerMove.get())) {
                 Move move = computerMove.get();
                 game.play(move);
 
@@ -144,9 +139,7 @@ public class GameController {
         view.close();
     }
 
-    /**
-     * Handles one action and updates the view.
-     */
+    /** Handles one action and updates the view. */
     public void handle(PlayerAction action) {
 
         if (stopped || game.isGameOver()) {
