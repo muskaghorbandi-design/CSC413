@@ -5,6 +5,7 @@ import edu.sfsu.csc413.chess.engine.ComputerMoveValidator;
 import edu.sfsu.csc413.chess.engine.ComputerOpponent;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
+import edu.sfsu.csc413.chess.engine.GreedyOpponent;
 import edu.sfsu.csc413.chess.engine.RandomOpponent;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
@@ -22,7 +23,8 @@ public class GameController {
 
     private final Game game;
     private final BoardView view;
-    private final ComputerOpponent opponent = new RandomOpponent();
+    private final ComputerOpponent easy = new RandomOpponent();
+    private final ComputerOpponent medium = new GreedyOpponent();
     private final ComputerMoveValidator validator = new ComputerMoveValidator();
     private boolean stopped;
     private boolean computerThinking;
@@ -58,7 +60,7 @@ public class GameController {
                 && swingView.isComputerMode();
     }
 
-    private boolean computerTurn() {
+    boolean computerTurn() {
         return computerMode()
                 && game.sideToMove() == Color.BLACK;
     }
@@ -79,11 +81,7 @@ public class GameController {
 
         SwingView swingView = (SwingView) view;
 
-        if (!"Easy".equals(swingView.getDifficulty())) {
-            view.showMessage("This difficulty is not connected yet.");
-            return;
-        }
-
+        ComputerOpponent opponent = "Medium".equals(swingView.getDifficulty()) ? medium : easy;
         computerThinking = true;
         view.showMessage("Computer is thinking...");
 
@@ -95,21 +93,17 @@ public class GameController {
                 return;
             }
 
-            if (!"Easy".equals(swingView.getDifficulty())) {
+            Optional<Move> choice = opponent.chooseMove(game);
+            if (choice.isEmpty() || !validator.isValid(game, choice.get())) {
+                view.showMessage("Computer could not move. Use Undo to try again.");
                 return;
             }
 
-            Optional<Move> computerMove = opponent.chooseMove(game);
-
-            if (computerMove.isPresent()
-                    && validator.isValid(game, computerMove.get())) {
-                Move move = computerMove.get();
-                game.play(move);
-
-                view.showMessage("Computer played " + move);
-                view.render(game);
-                finishGameIfOver();
-            }
+            Move move = choice.get();
+            game.play(move);
+            view.showMessage("Computer played " + move);
+            view.render(game);
+            finishGameIfOver();
         });
 
         computerTimer.setRepeats(false);
