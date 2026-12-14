@@ -1,11 +1,17 @@
 
 package edu.sfsu.csc413.chess.view;
 
+import edu.sfsu.csc413.chess.engine.ComputerMoveValidator;
+import edu.sfsu.csc413.chess.engine.ComputerOpponent;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
+import edu.sfsu.csc413.chess.engine.GreedyOpponent;
+import edu.sfsu.csc413.chess.engine.RandomOpponent;
+import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
 import edu.sfsu.csc413.chess.model.PieceType;
 
+import javax.swing.Timer;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,34 +23,31 @@ public class GameController {
 
     private final Game game;
     private final BoardView view;
+    private final ComputerOpponent easy = new RandomOpponent();
+    private final ComputerOpponent medium = new GreedyOpponent();
+    private final ComputerMoveValidator validator = new ComputerMoveValidator();
     private boolean stopped;
+    private boolean computerThinking;
+    private Timer computerTimer;
 
     public GameController(Game game, BoardView view) {
         this.game = game;
         this.view = view;
     }
 
-    /**
-     * Returns the game used by this controller.
-     */
+    /** Returns the game used by this controller. */
     public Game game() {
         return game;
     }
 
-    /**
-     * Welcomes the player, draws the board,
-     * and starts the selected view.
-     */
+    /** Welcomes the player, draws the board, and starts the selected view. */
     public void start() {
         view.showMessage("Welcome to Chess!");
         view.render(game);
         view.start(this);
     }
 
-    /**
-     * Handles actions until the game ends
-     * or the player chooses to stop.
-     */
+    /** Handles actions until the game ends or the player chooses to stop. */
     public void runLoop() {
         while (!stopped && !game.isGameOver()) {
             PlayerAction action = view.nextAction(game);
@@ -52,12 +55,96 @@ public class GameController {
         }
     }
 
-    /**
-     * Handles one action and updates the view.
-     */
+    private boolean computerMode() {
+        return view instanceof SwingView swingView
+                && swingView.isComputerMode();
+    }
+
+    boolean computerTurn() {
+        return computerMode()
+                && game.sideToMove() == Color.BLACK;
+    }
+
+    private void cancelComputerMove() {
+        if (computerTimer != null) {
+            computerTimer.stop();
+            computerTimer = null;
+        }
+        computerThinking = false;
+    }
+
+    private void scheduleComputerMove() {
+        if (stopped || game.isGameOver() || !computerTurn()
+                || computerThinking) {
+            return;
+        }
+
+        SwingView swingView = (SwingView) view;
+
+        ComputerOpponent opponent = "Medium".equals(swingView.getDifficulty()) ? medium : easy;
+        computerThinking = true;
+        view.showMessage("Computer is thinking...");
+
+        computerTimer = new Timer(300, event -> {
+            computerThinking = false;
+            computerTimer = null;
+
+            if (stopped || game.isGameOver() || !computerTurn()) {
+                return;
+            }
+
+            Optional<Move> choice = opponent.chooseMove(game);
+            if (choice.isEmpty() || !validator.isValid(game, choice.get())) {
+                view.showMessage("Computer could not move. Use Undo to try again.");
+                return;
+            }
+
+            Move move = choice.get();
+            game.play(move);
+            view.showMessage("Computer played " + move);
+            view.render(game);
+            finishGameIfOver();
+        });
+
+        computerTimer.setRepeats(false);
+        computerTimer.start();
+    }
+
+    private void finishGameIfOver() {
+        if (!game.isGameOver()) {
+            return;
+        }
+
+        GameStatus status = game.status();
+
+        if (status == GameStatus.CHECKMATE) {
+            view.showMessage(
+                    "Checkmate. "
+                            + game.sideToMove().opposite()
+                            + " wins."
+            );
+        } else if (status == GameStatus.STALEMATE) {
+            view.showMessage(
+                    "Stalemate. The game is a draw."
+            );
+        }
+
+        stopped = true;
+        view.close();
+    }
+
+    /** Handles one action and updates the view. */
     public void handle(PlayerAction action) {
 
         if (stopped || game.isGameOver()) {
+            return;
+        }
+
+        if (computerThinking && action instanceof PlayerAction.Move) {
+            return;
+        }
+
+        if (computerTurn() && action instanceof PlayerAction.Move) {
             return;
         }
 
@@ -87,8 +174,18 @@ public class GameController {
             }
 
             case PlayerAction.Undo ignored -> {
+                // Stop any computer move that has not happened yet.
+                boolean wasThinking = computerThinking;
+                cancelComputerMove();
+
                 if (game.undoLastMove().isEmpty()) {
                     view.showMessage("Nothing to undo.");
+                } else if (computerMode()
+                        && !wasThinking
+                        && game.sideToMove() == Color.BLACK) {
+                    // The computer's move was undone.
+                    // Also undo the previous human move.
+                    game.undoLastMove();
                 }
             }
 
@@ -106,6 +203,7 @@ public class GameController {
             }
 
             case PlayerAction.Quit ignored -> {
+                cancelComputerMove();
                 stopped = true;
                 view.showMessage("Goodbye.");
                 view.close();
@@ -114,24 +212,10 @@ public class GameController {
         }
 
         view.render(game);
+        finishGameIfOver();
 
-        if (game.isGameOver()) {
-            GameStatus status = game.status();
-
-            if (status == GameStatus.CHECKMATE) {
-                view.showMessage(
-                        "Checkmate. "
-                                + game.sideToMove().opposite()
-                                + " wins."
-                );
-            } else if (status == GameStatus.STALEMATE) {
-                view.showMessage(
-                        "Stalemate. The game is a draw."
-                );
-            }
-
-            stopped = true;
-            view.close();
+        if (!stopped && action instanceof PlayerAction.Move) {
+            scheduleComputerMove();
         }
     }
 }
