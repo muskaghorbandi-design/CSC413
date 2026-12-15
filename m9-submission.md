@@ -97,7 +97,78 @@ I also wanted Medium to notice when a pawn can take a piece and become a queen i
 
 All 111 tests passed, including my seven validator tests and seven greedy tests.
 
+## Individual Contribution — Khushi Yadav
 
+### 5. Tools
+
+- ChatGPT: Helped with coding and fixing errors.
+- IntelliJ IDEA: Used for running and debugging the game.
+- OpenAI API (gpt-4o-mini): Used for the ChessMaster difficulty.
+- Maven and JUnit: Used for automated testing.
+- Git and GitHub: Version control and team integration.
+
+### 6. What It Broke
+
+The AI initially wasn't making any moves. The API returned
+an error, so I had to change the model to gpt-4o-mini.
+
+AI was coming up with its own moves instead of choosing
+from the legal moves.
+
+### 7. Requests
+
+"its not moving"
+
+I asked this when the AI was completely stuck, and we fixed
+how the game waited for and read the response.
+
+"I want ai to follow legal move set by me"
+
+I asked this when the AI was making illegal moves, so we
+updated the prompt to pass the list of legal moves and
+force it to pick one from that list.
+
+### 8. Review
+
+Review 1: AI move selection
+
+File: OpenAIOpponent.java
+
+Verification:
+Checked how the AI selects moves and confirmed that those
+moves are legal.
+
+Review 2: API integration
+
+File: OpenAIChessService.java
+
+Verification:
+Checked whether the API connects properly, uses my API key,
+and returns a valid response.
+
+After my teammate merged the changes, I ran the integrated
+version in IntelliJ with my own API key, ran the tests,
+and confirmed ChessMaster was working.
+
+Final testing results:
+
+- Total tests: 111
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Perft tests passed: 11
+
+Individual commits:
+
+- 502e141: Add Swing computer mode and difficulty selector.
+- 59b4af8: Integrate computer opponent and fix undo.
+- ece39cd: Validate computer moves before playing.
+- 9e134d6: Document GUI and controller design decision.
+- 8795587: Restore M8 decisions alongside GUI decision.
+- dbf7d7e: Add individual GUI contribution submission.
+- b25e42a: Update individual submission.
+- 4c6e1b9: Complete computer opponent GUI, difficulty selection,
+  ChessMaster AI integration and documentation.
 
 ## Individual Contribution — Muska Ghorbandi
 

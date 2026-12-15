@@ -129,6 +129,21 @@ We would know our implementation is wrong if the computer chooses an illegal
 move, or the computer crashes during checkmate or stalemate, or if any of the
 existing M8 tests fail.
 
+Author: Khushi Yadav (khushiyadav-codes )
+
+Context: For M9 I worked on connecting the computer opponent to our existing Swing GUI, adding different difficulty levels and implementing ChessMaster using the OpenAI API.
+
+Options: I considered adding the computer logic directly into SwingView.java or using GameController.java. For ChessMaster I could either let the AI come up with its own moves or give it a list of legal moves.
+
+Decision: I chose GameController.java because I wanted to keep the GUI and game logic separate. I added the difficulty selector, automatic computer turns and a message that shows when the computer is thinking. For ChessMaster I decided to give the AI a list of legal moves so it follows our existing chess rules. I used OpenAIOpponent.java and OpenAIChessService.java for the API integration.
+
+How we'd know it's wrong: I would know something was wrong if the computer doesn't respond after the player's move, makes an illegal move or if the difficulty selection and Undo don't work properly.
+
+API Setup
+
+To use ChessMaster go to Run > Edit Configurations > Environment variables in IntelliJ and add OPENAI_API_KEY=YOUR_API_KEY.
+
+I didn't include my API key in the repository because it's private and anyone could use it and charge my account. You would need your own API key with available credits to play ChessMaster or maybe I can share it to you privately and kill it later . Easy and Medium work without an API key.
 
 ## How Medium picks a move — Beo Delarosa (@Drose888888)
 
