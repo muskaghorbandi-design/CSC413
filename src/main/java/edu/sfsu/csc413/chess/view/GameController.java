@@ -6,12 +6,15 @@ import edu.sfsu.csc413.chess.engine.ComputerOpponent;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
 import edu.sfsu.csc413.chess.engine.GreedyOpponent;
+import edu.sfsu.csc413.chess.engine.OpenAIOpponent;
 import edu.sfsu.csc413.chess.engine.RandomOpponent;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
 import edu.sfsu.csc413.chess.model.PieceType;
 
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
+import java.util.concurrent.ExecutionException;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,8 +32,15 @@ public class GameController {
     private boolean stopped;
     private boolean computerThinking;
     private Timer computerTimer;
+    private SwingWorker<String, Void> aiWorker;
+    private final OpenAIOpponent chessmaster;
 
     public GameController(Game game, BoardView view) {
+        this(game, view, new OpenAIOpponent());
+    }
+
+    GameController(Game game, BoardView view, OpenAIOpponent chessmaster) {
+        this.chessmaster = chessmaster;
         this.game = game;
         this.view = view;
     }
@@ -66,6 +76,10 @@ public class GameController {
     }
 
     private void cancelComputerMove() {
+        if (aiWorker != null) {
+            aiWorker.cancel(true);
+            aiWorker = null;
+        }
         if (computerTimer != null) {
             computerTimer.stop();
             computerTimer = null;
@@ -86,24 +100,20 @@ public class GameController {
         view.showMessage("Computer is thinking...");
 
         computerTimer = new Timer(300, event -> {
-            computerThinking = false;
+            if (event.getSource() != computerTimer) {
+                return;
+            }
             computerTimer = null;
 
             if (stopped || game.isGameOver() || !computerTurn()) {
                 return;
             }
 
-            Optional<Move> choice = opponent.chooseMove(game);
-            if (choice.isEmpty() || !validator.isValid(game, choice.get())) {
-                view.showMessage("Computer could not move. Use Undo to try again.");
-                return;
+            if (swingView.isAiMode()) {
+                requestAiMove();
+            } else {
+                playReply(opponent.chooseMove(game), "Computer");
             }
-
-            Move move = choice.get();
-            game.play(move);
-            view.showMessage("Computer played " + move);
-            view.render(game);
-            finishGameIfOver();
         });
 
         computerTimer.setRepeats(false);
@@ -217,5 +227,61 @@ public class GameController {
         if (!stopped && action instanceof PlayerAction.Move) {
             scheduleComputerMove();
         }
+    }
+
+    private void requestAiMove() {
+        // Only send a snapshot to the worker. Swing owns the live game.
+        String side = game.sideToMove().toString();
+        String history = String.join(" ", game.history().stream().map(Move::toString).toList());
+        List<String> moves = game.legalMoves().stream().map(Move::toString).toList();
+
+        aiWorker = new SwingWorker<>() {
+            @Override
+            protected String doInBackground() throws Exception {
+                return chessmaster.chooseMoveNotation(side, history, moves);
+            }
+
+            @Override
+            protected void done() {
+                // Undo or Quit may have cancelled this request.
+                if (isCancelled() || this != aiWorker) {
+                    return;
+                }
+                aiWorker = null;
+                if (stopped || game.isGameOver() || !computerTurn()) {
+                    computerThinking = false;
+                    return;
+                }
+
+                Optional<Move> reply = Optional.empty();
+                try {
+                    reply = game.findLegalMove(get());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    // The service may be offline or missing a key.
+                }
+
+                if (reply.isEmpty()) {
+                    playReply(medium.chooseMove(game), "AI unavailable. Medium");
+                } else {
+                    playReply(reply, "AI");
+                }
+            }
+        };
+        aiWorker.execute();
+    }
+
+    private void playReply(Optional<Move> choice, String player) {
+        computerThinking = false;
+        if (choice.isEmpty() || !validator.isValid(game, choice.get())) {
+            view.showMessage("Computer could not move. Use Undo to try again.");
+            return;
+        }
+        Move move = choice.get();
+        game.play(move);
+        view.showMessage(player + " played " + move);
+        view.render(game);
+        finishGameIfOver();
     }
 }

@@ -3,7 +3,7 @@
 ## 1. Group
 
 - Muska Ghorbandi (@muskaghorbandi-design) made the ComputerOpponent interface and the random player for Easy.
-- Khushi Yadav (@KhushiYadav-codes) added the game modes to Swing, got the computer to take its turn, and worked on Undo.
+- Khushi Yadav (@KhushiYadav-codes) added the game modes to Swing, added the OpenAI opponent, got the computer to take its turn, and worked on Undo.
 - Beo Delarosa (@Drose888888) added move validation, the tests for both opponents, and the greedy player for Medium. He also hooked up Medium in Swing.
 
 ## 2. What we built
@@ -11,6 +11,8 @@
 We wanted to be able to play chess without needing a second person. You can still play with a friend, or you can pick Human vs Computer before your first move. You play White and the computer plays Black.
 
 Easy picks a random legal move. For Medium, we added a greedy player that looks at what it can capture or promote right away. If it can take a pawn or a queen, it'll take the queen.
+
+For our stretch goal, we added Medium and a separate Human vs AI mode. Khushi connected it to OpenAI instead of Stockfish. Set `OPENAI_API_KEY` before starting the game to use it. This mode sends the side to move, move history, and legal move list to OpenAI. If the key is missing or the reply fails, Medium plays that turn instead.
 
 To run it, open Git Bash in the project folder with JDK 25 installed and run
 
@@ -27,9 +29,11 @@ All 111 tests passed with `./mvnw test`, including the M8 tests and perft. Our n
 
 We also checked Undo in Swing. If you click it while the computer is thinking, it takes back your move and cancels the reply. If the computer already moved, it takes back both moves.
 
+We tested Human vs AI with simulated replies. The game played the selected legal move, switched to Medium for an invalid reply or missing key, and ignored a reply after Undo. We didn't test a live API call.
+
 ## 4. What doesn't work
 
-Medium doesn't think about what you'll do next. It might take a pawn with its queen even if you can take the queen right back. We didn't build a Hard level, so the menu only shows Easy and Medium.
+Medium doesn't think about what you'll do next. It might take a pawn with its queen even if you can take the queen right back. We didn't build Hard or test Stockfish. Human vs AI uses OpenAI and doesn't guarantee the best move.
 
 &#x20;Individual Contribution — Khushi Yadav
 
@@ -51,7 +55,7 @@ Originally, the game expected both players to be human. Adding a computer oppone
 
 
 
-Files and lines: GameController.java (lines 58–110 and 176–190), SwingView.java (lines 27–31 and 55–80).
+Files and lines: GameController.java (lines 68–120 and 186–200), SwingView.java (lines 27–31 and 55–80).
 
 
 
@@ -59,15 +63,15 @@ Files and lines: GameController.java (lines 58–110 and 176–190), SwingView.j
 
 
 
-I asked ChatGPT for help connecting the computer opponent to the GUI, fixing Undo, and pushing my changes to GitHub. It gave me code suggestions and step-by-step instructions that I reviewed and tested.
+I asked ChatGPT for help connecting the computer opponent to the GUI and fixing Undo. It gave me code suggestions and step-by-step instructions that I reviewed and tested.
 
 
 
 8\. Review
 
-Computer moves: In GameController.java (lines 76–110), I added logic to let the computer make a move after the player. I tested it in Easy mode and kept the logic in the controller because that's where moves are handled.
+Computer moves: In GameController.java (lines 90–120), I added logic to let the computer make a move after the player. I tested it in Easy mode and kept the logic in the controller because that's where moves are handled.
 
-Undo: In GameController.java (lines 176–190), I updated Undo to cancel a pending computer move or take back both moves when needed. I tested it in the GUI and kept it in the controller to avoid putting game logic in SwingView.
+Undo: In GameController.java (lines 186–200), I updated Undo to cancel a pending computer move or take back both moves when needed. I tested it in the GUI and kept it in the controller to avoid putting game logic in SwingView.
 
 
 
@@ -79,7 +83,7 @@ I worked on checking computer moves and getting Medium to play. I used Codex (GP
 
 ### 6. What it broke
 
-Medium was in the menu, but after White moved, Black just sat there. Only Easy was hooked up to the timer. I connected Medium in `GameController.java:84`. Both levels now use the same 300 ms timer. I also locked the settings after the first move in `SwingView.java:132` so you can't switch sides halfway through a turn.
+Medium was in the menu, but after White moved, Black just sat there. Only Easy was hooked up to the timer. I connected Medium in `GameController.java:98`. Both levels now use the same 300 ms timer. I also locked the settings after the first move in `SwingView.java:133` so you can't switch sides halfway through a turn.
 
 ### 7. Requests
 

@@ -25,7 +25,7 @@ public class SwingView implements BoardView {
     private final JPanel content = new JPanel(new BorderLayout(8, 8));
 
     private final JComboBox<String> gameMode =
-            new JComboBox<>(new String[]{"Human vs Human", "Human vs Computer"});
+            new JComboBox<>(new String[]{"Human vs Human", "Human vs Computer", "Human vs AI"});
 
     private final JComboBox<String> difficulty =
             new JComboBox<>(new String[]{"Easy", "Medium"});
@@ -72,7 +72,8 @@ public class SwingView implements BoardView {
         difficulty.addActionListener(event -> refresh());
 
         gameMode.addActionListener(event -> {
-            message.setText("Choose settings before the first move.");
+            message.setText(isAiMode() ? "AI uses OpenAI. If unavailable, Medium plays instead."
+                    : "Choose settings before the first move.");
             selected = null;
             if (game != null) {
                 refresh();
@@ -130,7 +131,7 @@ public class SwingView implements BoardView {
         // Undoing back to the opening position unlocks both settings.
         boolean started = !game.history().isEmpty();
         gameMode.setEnabled(!started && !over);
-        difficulty.setEnabled(gameMode.isEnabled() && isComputerMode());
+        difficulty.setEnabled(gameMode.isEnabled() && isComputerMode() && !isAiMode());
 
         for (int file = 0; file < 8; file++) {
             for (int rank = 0; rank < 8; rank++) {
@@ -161,7 +162,10 @@ public class SwingView implements BoardView {
             case STALEMATE -> "Stalemate. The game is a draw.";
         };
 
-        String mode = isComputerMode() ? "Human vs Computer (" + getDifficulty() + ")" : "Human vs Human";
+        String mode = (String) gameMode.getSelectedItem();
+        if (isComputerMode() && !isAiMode()) {
+            mode += " (" + getDifficulty() + ")";
+        }
         String turn = over ? result : game.sideToMove() + " to move | " + result;
         status.setText(mode + "  |  " + turn);
         undo.setEnabled(!over && started);
@@ -216,7 +220,11 @@ public class SwingView implements BoardView {
     }
 
     public boolean isComputerMode() {
-        return gameMode.getSelectedIndex() == 1;
+        return gameMode.getSelectedIndex() != 0;
+    }
+
+    public boolean isAiMode() {
+        return "Human vs AI".equals(gameMode.getSelectedItem());
     }
 
     public String getDifficulty() {
