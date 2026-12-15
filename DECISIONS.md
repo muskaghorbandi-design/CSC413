@@ -129,7 +129,9 @@ We would know our implementation is wrong if the computer chooses an illegal
 move, or the computer crashes during checkmate or stalemate, or if any of the
 existing M8 tests fail.
 
-Author: Khushi Yadav (khushiyadav-codes )
+## M9 — ChessMaster and the OpenAI API
+
+**Author:** Khushi Yadav (@KhushiYadav-codes)
 
 Context: For M9 I worked on connecting the computer opponent to our existing Swing GUI, adding different difficulty levels and implementing ChessMaster using the OpenAI API.
 
@@ -143,7 +145,7 @@ API Setup
 
 To use ChessMaster go to Run > Edit Configurations > Environment variables in IntelliJ and add OPENAI_API_KEY=YOUR_API_KEY.
 
-I didn't include my API key in the repository because it's private and anyone could use it and charge my account. You would need your own API key with available credits to play ChessMaster or maybe I can share it to you privately and kill it later . Easy and Medium work without an API key.
+Use your own API key with available credits. Easy and Medium work without a key. If ChessMaster cannot get a valid reply, Medium plays that turn.
 
 ## How Medium picks a move — Beo Delarosa (@Drose888888)
 

@@ -29,51 +29,11 @@ All 111 tests passed with `./mvnw test`, including the M8 tests and perft. Our n
 
 We also checked Undo in Swing. If you click it while the computer is thinking, it takes back your move and cancels the reply. If the computer already moved, it takes back both moves.
 
-We tested Human vs AI with simulated replies. The game played the selected legal move, switched to Medium for an invalid reply or missing key, and ignored a reply after Undo. We didn't test a live API call.
+We tested Human vs AI with simulated replies. The game played the selected legal move, switched to Medium for an invalid reply or missing key, and ignored a reply after Undo. Khushi also ran the integrated game in IntelliJ with her own API key and confirmed that ChessMaster worked live.
 
 ## 4. What doesn't work
 
 Medium doesn't think about what you'll do next. It might take a pawn with its queen even if you can take the queen right back. We didn't build Hard or test Stockfish. Human vs AI uses OpenAI and doesn't guarantee the best move.
-
-&#x20;Individual Contribution — Khushi Yadav
-
-
-
-&#x20;5. Tools
-
-
-
-I used ChatGPT (GPT-6) to help me connect the computer opponent to the Swing GUI, fix Undo, and understand some Git commands. I also used it to troubleshoot issues and check my code.
-
-
-
-6\. What It Broke
-
-
-
-Originally, the game expected both players to be human. Adding a computer opponent meant I had to change how turns worked. I updated GameController.java to handle computer moves and Undo, and SwingView.java to add the game modes and difficulty options.
-
-
-
-Files and lines: GameController.java (lines 68–120 and 186–200), SwingView.java (lines 27–31 and 55–80).
-
-
-
-7\. Requests
-
-
-
-I asked ChatGPT for help connecting the computer opponent to the GUI and fixing Undo. It gave me code suggestions and step-by-step instructions that I reviewed and tested.
-
-
-
-8\. Review
-
-Computer moves: In GameController.java (lines 90–120), I added logic to let the computer make a move after the player. I tested it in Easy mode and kept the logic in the controller because that's where moves are handled.
-
-Undo: In GameController.java (lines 186–200), I updated Undo to cancel a pending computer move or take back both moves when needed. I tested it in the GUI and kept it in the controller to avoid putting game logic in SwingView.
-
-
 
 ## Beo Delarosa (@Drose888888)
 
@@ -101,21 +61,25 @@ All 111 tests passed, including my seven validator tests and seven greedy tests.
 
 ### 5. Tools
 
-- ChatGPT: Helped with coding and fixing errors.
+- ChatGPT (GPT-6): Helped with the GUI, Undo, Git commands, and troubleshooting.
 - IntelliJ IDEA: Used for running and debugging the game.
-- OpenAI API (gpt-4o-mini): Used for the ChessMaster difficulty.
+- OpenAI API (gpt-4o-mini): Used for the Human vs AI mode.
 - Maven and JUnit: Used for automated testing.
 - Git and GitHub: Version control and team integration.
 
 ### 6. What It Broke
 
+Originally, the game expected both players to be human. I added the game modes and Undo button in `SwingView.java` (lines 27–31 and 55–80). In `GameController.java`, I added automatic turns (lines 90–120) and made Undo cancel a pending reply or take back both moves (lines 186–200).
+
 The AI initially wasn't making any moves. The API returned
 an error, so I had to change the model to gpt-4o-mini.
 
 AI was coming up with its own moves instead of choosing
-from the legal moves.
+from the legal moves. The game now sends a numbered list in `OpenAIOpponent.java` (lines 20–83) and checks the selected move in `GameController.java` (lines 275–282).
 
 ### 7. Requests
+
+I also asked ChatGPT for help connecting the computer opponent to the GUI and fixing Undo. It gave me code suggestions and step-by-step instructions that I reviewed and tested.
 
 "its not moving"
 
@@ -132,19 +96,21 @@ force it to pick one from that list.
 
 Review 1: AI move selection
 
-File: OpenAIOpponent.java
+File: `OpenAIOpponent.java`, lines 83–97.
 
 Verification:
 Checked how the AI selects moves and confirmed that those
-moves are legal.
+moves are legal. I kept the numbered list so the AI can only pick a move the game already allows.
 
 Review 2: API integration
 
-File: OpenAIChessService.java
+File: `OpenAIChessService.java`, lines 36–62.
 
 Verification:
 Checked whether the API connects properly, uses my API key,
-and returns a valid response.
+and returns a valid response. I kept the API call in its own class. The controller runs it in the background so Undo still works while we wait (`GameController.java`, lines 238–272).
+
+I also checked automatic turns in Easy mode and tested Undo in the GUI. I kept both in the controller so the view only has to send the player’s action.
 
 After my teammate merged the changes, I ran the integrated
 version in IntelliJ with my own API key, ran the tests,
