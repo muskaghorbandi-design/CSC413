@@ -126,3 +126,12 @@ prevent errors during checkmate or stalemate.
 We would know our implementation is wrong if the computer chooses an illegal
 move, or the computer crashes during checkmate or stalemate, or if any of the
 existing M8 tests fail.
+
+
+## How Medium picks a move — Beo Delarosa (@Drose888888)
+
+I put the scoring in `GreedyOpponent.java:11` so I could test it without opening Swing. The controller checks the move before playing it (`GameController.java:97`).
+
+Medium takes the move worth the most points. If two moves tie, it goes with the first one. It only looks one move ahead, so it might grab a pawn and lose its queen right after.
+
+The test in `GreedyOpponentTest.java:50` checked that picking a move didn't change the board, the turn, or the move history. It passed.

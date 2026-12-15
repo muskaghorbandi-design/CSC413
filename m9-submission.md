@@ -38,3 +38,26 @@ Computer moves: In GameController.java (lines \_\_\_), I added logic to let the 
 
 Undo: In GameController.java (lines \_\_\_), I updated Undo to cancel a pending computer move or take back both moves when needed. I tested it in the GUI and kept it in the controller to avoid putting game logic in SwingView.
 
+
+
+## Beo Delarosa (@Drose888888)
+
+### 5. Tools
+
+I worked on checking computer moves and getting Medium to play. I used Codex (GPT-6.3 Astra) for coding and testing, along with Java 25, Maven, JUnit, and Git Bash.
+
+### 6. What it broke
+
+Medium was in the menu, but after White moved, Black just sat there. Only Easy was hooked up to the timer. I connected Medium in `GameController.java:84`. Both levels now use the same 300 ms timer. I also locked the settings after the first move in `SwingView.java:132` so you can't switch sides halfway through a turn.
+
+### 7. Requests
+
+I asked Codex to help me add a greedy computer opponent, connect Medium difficulty to the GUI, and make sure Undo still worked. I also asked it to add seven tests and check that the existing tests still passed. All 111 tests passed.
+
+### 8. Review
+
+One thing I checked was what happens if the computer tries to play the same move twice. The test in `ComputerOpponentTest.java:29` plays e2e4, then checks that move again. It gets rejected because it's Black's turn. I kept the check in `ComputerMoveValidator.java:7` so both levels use it.
+
+I also wanted Medium to notice when a pawn can take a piece and become a queen in the same move. In `GreedyOpponentTest.java:21`, the pawn took the rook on b8 instead of going straight to a8. I kept the scoring in `GreedyOpponent.java:22` because it counts both the rook and the promotion.
+
+All 111 tests passed, including my seven validator tests and seven greedy tests.
