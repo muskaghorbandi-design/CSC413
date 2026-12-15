@@ -63,6 +63,8 @@ M9 Design Decisions
 
 1\. GUI and Computer Opponent Integration
 
+**Author:** Khushi Yadav
+
 
 
 Context:
