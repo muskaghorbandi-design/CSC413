@@ -18,15 +18,13 @@ Originally, the game expected both players to be human. Adding a computer oppone
 
 
 
-Files and lines: GameController.java (lines \_\_\_), SwingView.java (lines \_\_\_).
-
 
 
 7\. Requests
 
 
 
-I asked ChatGPT for help connecting the computer opponent to the GUI, fixing Undo, and pushing my changes to GitHub. It gave me code suggestions and step-by-step instructions that I reviewed and tested.
+I asked ChatGPT for help connecting the computer opponent to the GUI, fixing Undo. It gave me code suggestions and step-by-step instructions that I reviewed and tested.
 
 
 
@@ -34,7 +32,7 @@ To complete: Add your actual ChatGPT requests word for word, along with what cam
 
 8\. Review
 
-Computer moves: In GameController.java (lines \_\_\_), I added logic to let the computer make a move after the player. I tested it in Easy mode and kept the logic in the controller because that's where moves are handled.
+Computer moves: In GameController.java  I added logic to let the computer make a move after the player. I tested it in Easy mode and kept the logic in the controller because that's where moves are handled.
 
-Undo: In GameController.java (lines \_\_\_), I updated Undo to cancel a pending computer move or take back both moves when needed. I tested it in the GUI and kept it in the controller to avoid putting game logic in SwingView.
+Undo: In GameController.java , I updated Undo to cancel a pending computer move or take back both moves when needed. I tested it in the GUI and kept it in the controller to avoid putting game logic in SwingView.
 

@@ -2,50 +2,53 @@
 package edu.sfsu.csc413.chess.view;
 
 import edu.sfsu.csc413.chess.engine.ComputerMoveValidator;
-import edu.sfsu.csc413.chess.engine.ComputerOpponent;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
-import edu.sfsu.csc413.chess.engine.RandomOpponent;
+import edu.sfsu.csc413.chess.engine.OpenAIOpponent;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
 import edu.sfsu.csc413.chess.model.PieceType;
 
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
-/**
- * Connects player actions to the chess game.
- * The model handles rules, and the view handles display.
- */
 public class GameController {
 
     private final Game game;
     private final BoardView view;
-    private final ComputerOpponent opponent = new RandomOpponent();
-    private final ComputerMoveValidator validator = new ComputerMoveValidator();
+
+    private final OpenAIOpponent chessmasterOpponent =
+            new OpenAIOpponent();
+
+    private final ComputerMoveValidator validator =
+            new ComputerMoveValidator();
+
     private boolean stopped;
     private boolean computerThinking;
     private Timer computerTimer;
+
+    // Used to ignore outdated AI responses.
+    private long requestVersion;
 
     public GameController(Game game, BoardView view) {
         this.game = game;
         this.view = view;
     }
 
-    /** Returns the game used by this controller. */
     public Game game() {
         return game;
     }
 
-    /** Welcomes the player, draws the board, and starts the selected view. */
     public void start() {
         view.showMessage("Welcome to Chess!");
         view.render(game);
         view.start(this);
     }
 
-    /** Handles actions until the game ends or the player chooses to stop. */
     public void runLoop() {
         while (!stopped && !game.isGameOver()) {
             PlayerAction action = view.nextAction(game);
@@ -55,7 +58,7 @@ public class GameController {
 
     private boolean computerMode() {
         return view instanceof SwingView swingView
-                && swingView.isComputerMode();
+                && swingView.getGameModeIndex() != 0;
     }
 
     private boolean computerTurn() {
@@ -63,53 +66,177 @@ public class GameController {
                 && game.sideToMove() == Color.BLACK;
     }
 
+    private String selectedOpponent() {
+
+        if (!(view instanceof SwingView swingView)) {
+            return "";
+        }
+
+        // Human vs AI always uses OpenAI.
+        if (swingView.getGameModeIndex() == 1) {
+            return "AI Chessmaster";
+        }
+
+        // Human vs Computer uses difficulty.
+        if (swingView.getGameModeIndex() == 2) {
+            return swingView.getDifficulty();
+        }
+
+        return "";
+    }
+
     private void cancelComputerMove() {
+
+        requestVersion++;
+
         if (computerTimer != null) {
             computerTimer.stop();
             computerTimer = null;
         }
+
         computerThinking = false;
     }
 
+    /**
+     * Called when the game mode or difficulty changes.
+     */
+    public void cancelPendingComputerMove() {
+
+        cancelComputerMove();
+
+        if (!stopped && computerTurn()) {
+            scheduleComputerMove();
+        }
+    }
+
     private void scheduleComputerMove() {
-        if (stopped || game.isGameOver() || !computerTurn()
+
+        if (stopped
+                || game.isGameOver()
+                || !computerTurn()
                 || computerThinking) {
             return;
         }
 
-        SwingView swingView = (SwingView) view;
+        String opponent = selectedOpponent();
 
-        if (!"Easy".equals(swingView.getDifficulty())) {
-            view.showMessage("This difficulty is not connected yet.");
+        if (!"Easy".equals(opponent)
+                && !"AI Chessmaster".equals(opponent)) {
+
+            view.showMessage(
+                    "This difficulty is not connected yet.");
             return;
         }
 
         computerThinking = true;
+        long version = ++requestVersion;
+
+        // Capture game information before the API call.
+        String side = game.sideToMove().toString();
+
+        String history = game.history()
+                .stream()
+                .map(Move::toString)
+                .collect(Collectors.joining(" "));
+
+        List<String> legalMoves = game.legalMoves()
+                .stream()
+                .map(Move::toString)
+                .toList();
+
         view.showMessage("Computer is thinking...");
 
         computerTimer = new Timer(300, event -> {
-            computerThinking = false;
+
             computerTimer = null;
 
-            if (stopped || game.isGameOver() || !computerTurn()) {
+            if (version != requestVersion
+                    || stopped
+                    || !computerTurn()) {
                 return;
             }
 
-            if (!"Easy".equals(swingView.getDifficulty())) {
-                return;
-            }
+            SwingWorker<String, Void> worker =
+                    new SwingWorker<>() {
 
-            Optional<Move> computerMove = opponent.chooseMove(game);
+                        @Override
+                        protected String doInBackground()
+                                throws Exception {
 
-            if (computerMove.isPresent()
-                    && validator.isValid(game, computerMove.get())) {
-                Move move = computerMove.get();
-                game.play(move);
+                            if ("Easy".equals(opponent)) {
 
-                view.showMessage("Computer played " + move);
-                view.render(game);
-                finishGameIfOver();
-            }
+                                if (legalMoves.isEmpty()) {
+                                    return "";
+                                }
+
+                                int index = ThreadLocalRandom
+                                        .current()
+                                        .nextInt(legalMoves.size());
+
+                                return legalMoves.get(index);
+                            }
+
+                            return chessmasterOpponent
+                                    .chooseMoveNotation(
+                                            side,
+                                            history,
+                                            legalMoves
+                                    );
+                        }
+
+                        @Override
+                        protected void done() {
+
+                            if (version != requestVersion
+                                    || stopped
+                                    || game.isGameOver()
+                                    || !computerTurn()
+                                    || !opponent.equals(
+                                    selectedOpponent())) {
+                                return;
+                            }
+
+                            try {
+                                String notation = get().trim();
+
+                                Optional<Move> computerMove =
+                                        game.findLegalMove(notation);
+
+                                if (computerMove.isPresent()
+                                        && validator.isValid(
+                                        game,
+                                        computerMove.get())) {
+
+                                    Move move = computerMove.get();
+                                    game.play(move);
+
+                                    view.showMessage(
+                                            "Opponent played " + move);
+
+                                    view.render(game);
+                                    finishGameIfOver();
+
+                                } else {
+                                    view.showMessage(
+                                            "Opponent returned no legal move.");
+                                }
+
+                            } catch (Exception e) {
+
+                                view.showMessage(
+                                        "Opponent error: "
+                                                + e.getMessage());
+
+                            } finally {
+
+                                if (version == requestVersion) {
+                                    computerThinking = false;
+                                }
+                            }
+                        }
+                    };
+
+            worker.execute();
         });
 
         computerTimer.setRepeats(false);
@@ -117,6 +244,7 @@ public class GameController {
     }
 
     private void finishGameIfOver() {
+
         if (!game.isGameOver()) {
             return;
         }
@@ -127,90 +255,112 @@ public class GameController {
             view.showMessage(
                     "Checkmate. "
                             + game.sideToMove().opposite()
-                            + " wins."
-            );
+                            + " wins.");
+
         } else if (status == GameStatus.STALEMATE) {
             view.showMessage(
-                    "Stalemate. The game is a draw."
-            );
+                    "Stalemate. The game is a draw.");
         }
 
         stopped = true;
+        cancelComputerMove();
         view.close();
     }
 
-    /** Handles one action and updates the view. */
     public void handle(PlayerAction action) {
 
         if (stopped || game.isGameOver()) {
             return;
         }
 
-        if (computerThinking && action instanceof PlayerAction.Move) {
+        if (action instanceof PlayerAction.Move
+                && (computerThinking || computerTurn())) {
             return;
         }
 
-        if (computerTurn() && action instanceof PlayerAction.Move) {
-            return;
-        }
+        boolean playedMove = false;
 
         switch (action) {
+
             case PlayerAction.Move moveAction -> {
+
                 String notation = moveAction.notation();
+
                 Optional<Move> move =
                         game.findLegalMove(notation);
 
-                // Ask for a promotion piece if one was not given.
-                if (move.isEmpty() && notation.length() == 4) {
-                    PieceType choice = view.promotionChoice(game);
+                if (move.isEmpty()
+                        && notation.length() == 4) {
 
-                    String promotionNotation = notation
-                            + Character.toLowerCase(choice.symbol());
+                    PieceType choice =
+                            view.promotionChoice(game);
 
-                    move = game.findLegalMove(promotionNotation);
+                    String promotionNotation =
+                            notation
+                                    + Character.toLowerCase(
+                                    choice.symbol());
+
+                    move = game.findLegalMove(
+                            promotionNotation);
                 }
 
                 if (move.isPresent()) {
+
                     game.play(move.get());
+                    playedMove = true;
+
                 } else {
+
                     view.showMessage(
-                            "Not a legal move: '" + notation + "'."
-                    );
+                            "Not a legal move: '"
+                                    + notation + "'.");
                 }
             }
 
             case PlayerAction.Undo ignored -> {
-                // Stop any computer move that has not happened yet.
+
                 boolean wasThinking = computerThinking;
+
                 cancelComputerMove();
 
                 if (game.undoLastMove().isEmpty()) {
+
                     view.showMessage("Nothing to undo.");
+
                 } else if (computerMode()
                         && !wasThinking
                         && game.sideToMove() == Color.BLACK) {
-                    // The computer's move was undone.
-                    // Also undo the previous human move.
+
                     game.undoLastMove();
+                }
+
+                // If Undo leaves Black to move, start
+                // a new opponent request.
+                if (!stopped && computerTurn()) {
+                    scheduleComputerMove();
                 }
             }
 
             case PlayerAction.ShowMoves ignored -> {
-                List<String> moves = game.legalMoves()
-                        .stream()
-                        .map(Move::toString)
-                        .sorted()
-                        .toList();
+
+                List<String> moves =
+                        game.legalMoves()
+                                .stream()
+                                .map(Move::toString)
+                                .sorted()
+                                .toList();
 
                 view.showMessage(
-                        moves.size() + " legal moves: "
-                                + String.join(" ", moves)
-                );
+                        moves.size()
+                                + " legal moves: "
+                                + String.join(" ", moves));
             }
 
             case PlayerAction.Quit ignored -> {
+
                 cancelComputerMove();
                 stopped = true;
+
                 view.showMessage("Goodbye.");
                 view.close();
                 return;
@@ -220,7 +370,7 @@ public class GameController {
         view.render(game);
         finishGameIfOver();
 
-        if (!stopped && action instanceof PlayerAction.Move) {
+        if (!stopped && playedMove) {
             scheduleComputerMove();
         }
     }
