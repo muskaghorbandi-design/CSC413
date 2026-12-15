@@ -1,3 +1,36 @@
+# M9 Submission
+
+## 1. Group
+
+- Muska Ghorbandi (@muskaghorbandi-design) made the ComputerOpponent interface and the random player for Easy.
+- Khushi Yadav (@KhushiYadav-codes) added the game modes to Swing, got the computer to take its turn, and worked on Undo.
+- Beo Delarosa (@Drose888888) added move validation, the tests for both opponents, and the greedy player for Medium. He also hooked up Medium in Swing.
+
+## 2. What we built
+
+We wanted to be able to play chess without needing a second person. You can still play with a friend, or you can pick Human vs Computer before your first move. You play White and the computer plays Black.
+
+Easy picks a random legal move. For Medium, we added a greedy player that looks at what it can capture or promote right away. If it can take a pawn or a queen, it'll take the queen.
+
+To run it, open Git Bash in the project folder with JDK 25 installed and run
+
+```bash
+./mvnw package
+java -jar target/chess-1.0-SNAPSHOT.jar swing
+```
+
+## 3. The check
+
+All 111 tests passed with `./mvnw test`, including the M8 tests and perft. Our new tests are in `src/test/java/edu/sfsu/csc413/chess/engine/`.
+
+`ComputerOpponentTest.java` checks things like rejecting a move after it's already been played. `GreedyOpponentTest.java` checks which move Medium picks and runs Easy against Medium. Every move in that game passed validation, and the turn switched after each move.
+
+We also checked Undo in Swing. If you click it while the computer is thinking, it takes back your move and cancels the reply. If the computer already moved, it takes back both moves.
+
+## 4. What doesn't work
+
+Medium doesn't think about what you'll do next. It might take a pawn with its queen even if you can take the queen right back. We didn't build a Hard level, so the menu only shows Easy and Medium.
+
 &#x20;Individual Contribution — Khushi Yadav
 
 
