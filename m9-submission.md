@@ -89,21 +89,18 @@ Changes made:
 
 ### 7. Requests
 
-Topics of my requests to ChatGPT:
-- Implementing a random computer opponent.
-- Creating a computer opponent interface.
-- Testing legal move selection using JShell.
-- Testing checkmate and stalemate.
-- Creating branches and integrating team members' code.
+Summary of my requests to ChatGPT:
 
-Results received:
-- ComputerOpponent interface.
-- RandomOpponent implementation.
-- JShell testing commands.
-- Git commands for committing, pushing, and merging.
+- Help with implementing a random computer opponent
+  using the existing legal move generator.
+- Help with testing using JShell.
+- Help with Git commands for merging team branches.
 
-Note: These are summaries of the requests,
-not verbatim copies of the original prompts.
+Results:
+
+- Implemented and tested the computer opponent.
+- Successfully integrated the team's code.
+- All 111 tests passed.
 
 ### 8. Review
 
